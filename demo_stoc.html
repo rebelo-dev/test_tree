@@ -1,0 +1,1090 @@
+html_content = """
+<!DOCTYPE html>
+<html lang="pt-PT">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistema de Gestão de Stocks — Demonstração</title>
+    <style>
+        :root {
+            --bg: #f4f5f7;
+            --surface: #ffffff;
+            --border: #d0d5dd;
+            --border-dark: #98a2b3;
+            --text: #101828;
+            --text-muted: #475467;
+            --primary: #1d2939;
+            --primary-hover: #0c111d;
+            --accent: #155eef;
+            --ok-bg: #ecfdf3;
+            --ok-text: #027a48;
+            --ok-border: #abefc6;
+            --warn-bg: #fffaeb;
+            --warn-text: #b54708;
+            --warn-border: #fedf89;
+            --err-bg: #fef3f2;
+            --err-text: #b42318;
+            --err-border: #fecdca;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0px !important;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        header {
+            background: var(--primary);
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        header h1 {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        header .meta {
+            font-size: 12px;
+            color: #d0d5dd;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px 24px;
+        }
+
+        /* KPIs */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 14px 16px;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-dark);
+            margin-bottom: 16px;
+            background: var(--surface);
+        }
+
+        .tab-btn {
+            padding: 10px 18px;
+            background: transparent;
+            border: none;
+            border-right: 1px solid var(--border);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .tab-btn:hover {
+            background: #f9fafb;
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-end;
+            margin-bottom: 12px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .field label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            height: 32px;
+            padding: 0 10px;
+            border: 1px solid var(--border-dark);
+            background: #fff;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        input:focus,
+        select:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: -1px;
+        }
+
+        .btn {
+            height: 32px;
+            padding: 0 12px;
+            border: 1px solid var(--primary);
+            background: var(--primary);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: #fff;
+            color: var(--text);
+            border: 1px solid var(--border-dark);
+        }
+
+        .btn-secondary:hover {
+            background: #f2f4f7;
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .btn-sm {
+            height: 24px;
+            padding: 0 8px;
+            font-size: 11px;
+        }
+
+        /* Table */
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+        }
+
+        th,
+        td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid #eaecf0;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th:last-child,
+        td:last-child {
+            border-right: none;
+        }
+
+        thead th {
+            background: #f2f4f7;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.3px;
+            position: sticky;
+            top: 0;
+        }
+
+        tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        tbody tr.highlight {
+            background: #eff8ff;
+            outline: 2px solid var(--accent);
+            outline-offset: -2px;
+        }
+
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .code-badge {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .status {
+            display: inline-block;
+            padding: 2px 7px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border: 1px solid transparent;
+        }
+
+        .status-ok {
+            background: var(--ok-bg);
+            color: var(--ok-text);
+            border-color: var(--ok-border);
+        }
+
+        .status-encomendar {
+            background: var(--err-bg);
+            color: var(--err-text);
+            border-color: var(--err-border);
+        }
+
+        .status-encomendado {
+            background: var(--warn-bg);
+            color: var(--warn-text);
+            border-color: var(--warn-border);
+        }
+
+        .actions {
+            display: flex;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(16, 24, 40, 0.55);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 2px solid var(--primary);
+            width: 100%;
+            max-width: 520px;
+            padding: 20px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            font-size: 15px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .modal-grid .full {
+            grid-column: 1 / -1;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .muted {
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        .footer-note {
+            margin-top: 16px;
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>GESTÃO DE STOCKS — PROTÓTIPO UNIFICADO (ALUMÍNIO / PVC / BITES / FÁBRICA)</h1>
+        <div class="meta">
+            <span>Ambiente: <strong>DEMONSTRAÇÃO LOCAL</strong></span>
+            <span>Utilizador: <strong>Admin (Escritório)</strong></span>
+            <button class="btn btn-secondary btn-sm" onclick="resetDemo()">Repor Dados Demo</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Valorização Base (s/ Encargo)</div>
+                <div class="kpi-value" id="kpi-base">0,00 €</div>
+                <div class="kpi-sub">Soma de Qtd. Disp. × Preço Unit.</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Valorização Final (c/ Encargo)</div>
+                <div class="kpi-value" id="kpi-final">0,00 €</div>
+                <div class="kpi-sub">Inclui incremento PVC (+27,3%)</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Artigos p/ Encomendar</div>
+                <div class="kpi-value" id="kpi-order-needed" style="color: var(--err-text);">0</div>
+                <div class="kpi-sub">Qtd. Disp. &lt; Mínima (sem enc. aberta)</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Artigos Encomendados</div>
+                <div class="kpi-value" id="kpi-ordered" style="color: var(--warn-text);">0</div>
+                <div class="kpi-sub">Qtd. Encomendada &gt; 0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total de Variantes Ativas</div>
+                <div class="kpi-value" id="kpi-count">0</div>
+                <div class="kpi-sub">Unificação de 4 Excels / 7 folhas</div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('stock', this)">Stock Unificado</button>
+            <button class="tab-btn" onclick="switchTab('movements', this)">Histórico de Movimentos</button>
+        </div>
+
+        <!-- Tab 1: Stock -->
+        <div id="tab-stock" class="tab-panel active">
+            <div class="toolbar">
+                <div class="field" style="flex: 1; min-width: 220px;">
+                    <label for="search">Pesquisa / Leitor de Código de Barras</label>
+                    <input type="text" id="search" placeholder="Código, descrição, cor ou barcode (ex: ALU-101-ANT)..."
+                        oninput="renderStock()" onkeydown="handleScanEnter(event)" />
+                </div>
+                <div class="field">
+                    <label for="filter-cat">Categoria / Série</label>
+                    <select id="filter-cat" onchange="renderStock()">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="filter-color">Variante / Cor</label>
+                    <select id="filter-color" onchange="renderStock()">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="filter-status">Estado</label>
+                    <select id="filter-status" onchange="renderStock()">
+                        <option value="">Todos</option>
+                        <option value="Encomendar">Encomendar</option>
+                        <option value="Encomendado">Encomendado</option>
+                        <option value="OK">OK</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>&nbsp;</label>
+                    <button class="btn btn-secondary" onclick="clearFilters()">Limpar Filtros</button>
+                </div>
+                <div class="field">
+                    <label>&nbsp;</label>
+                    <button class="btn btn-accent" onclick="openNewProductModal()">+ Novo Produto</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descrição</th>
+                            <th>Categoria / Série</th>
+                            <th>Variante / Cor</th>
+                            <th class="num">Qtd. Disp.</th>
+                            <th class="num">Mínimo</th>
+                            <th class="num">Encomendada</th>
+                            <th class="num">Res. Obra</th>
+                            <th>Unid.</th>
+                            <th class="num">Preço Base</th>
+                            <th class="num">Enc. (%)</th>
+                            <th class="num">Total Final (€)</th>
+                            <th>Estado</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stock-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: Movements -->
+        <div id="tab-movements" class="tab-panel">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data / Hora</th>
+                            <th>Tipo</th>
+                            <th>Código</th>
+                            <th>Variante / Cor</th>
+                            <th class="num">Qtd.</th>
+                            <th>Obra / Processo</th>
+                            <th>Nota</th>
+                            <th>Utilizador</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mov-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="footer-note">
+            <span>Esquema consolidado: Inventario_aluminio, Inventario_PVC, Stock_fabrica, Inventario_Bites</span>
+            <span>Dados fictícios para demonstração — guardados localmente no browser (localStorage)</span>
+        </div>
+    </div>
+
+    <!-- Modal Novo Produto -->
+    <div class="modal-backdrop" id="new-product-backdrop">
+        <div class="modal">
+            <h2>Criar Novo Produto / Variante</h2>
+            <div class="modal-grid">
+                <div class="field">
+                    <label for="np-code">Código Produto *</label>
+                    <input type="text" id="np-code" placeholder="ex: PVC-GL-9002" />
+                </div>
+                <div class="field">
+                    <label for="np-barcode">Código Barras / QR</label>
+                    <input type="text" id="np-barcode" placeholder="ex: PVC-9002-BRC" />
+                </div>
+                <div class="field full">
+                    <label for="np-desc">Descrição do Produto *</label>
+                    <input type="text" id="np-desc" placeholder="ex: Perfil Gealan Folha Janela" />
+                </div>
+                <div class="field">
+                    <label for="np-cat">Categoria / Série *</label>
+                    <input type="text" id="np-cat" list="cat-suggestions" placeholder="ex: PVC — Perfil Gealan" />
+                    <datalist id="cat-suggestions"></datalist>
+                </div>
+                <div class="field">
+                    <label for="np-color">Variante / Cor *</label>
+                    <input type="text" id="np-color" list="color-suggestions" placeholder="ex: Branco" />
+                    <datalist id="color-suggestions"></datalist>
+                </div>
+                <div class="field">
+                    <label for="np-qty">Qtd. Inicial Disponível</label>
+                    <input type="number" id="np-qty" step="0.01" min="0" value="0" />
+                </div>
+                <div class="field">
+                    <label for="np-min">Stock Mínimo</label>
+                    <input type="number" id="np-min" step="0.01" min="0" value="0" />
+                </div>
+                <div class="field">
+                    <label for="np-unit">Unid. Medida</label>
+                    <input type="text" id="np-unit" value="un" />
+                </div>
+                <div class="field">
+                    <label for="np-price">Preço Base (€)</label>
+                    <input type="number" id="np-price" step="0.01" min="0" value="0" />
+                </div>
+                <div class="field">
+                    <label for="np-markup">Encargo / Incremento (%)</label>
+                    <input type="number" id="np-markup" step="0.1" min="0" value="0" />
+                </div>
+                <div class="field">
+                    <label for="np-work">Obra / Nota (Opcional)</label>
+                    <input type="text" id="np-work" placeholder="ex: Cadastro inicial" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeNewProductModal()">Cancelar</button>
+                <button class="btn btn-accent" onclick="saveNewProduct()">Guardar Produto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Movimento -->
+    <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal">
+            <h2 id="modal-title">Registar Movimento</h2>
+            <div class="modal-grid">
+                <div class="full">
+                    <div class="muted">Artigo</div>
+                    <div id="modal-item-label" style="font-weight: 700;"></div>
+                </div>
+                <div class="field">
+                    <label for="mov-type">Tipo de Movimento</label>
+                    <select id="mov-type">
+                        <option value="IN">Entrada de Stock (+)</option>
+                        <option value="OUT">Saída / Consumo (-)</option>
+                        <option value="ORDER">Registar Encomenda a Fornecedor</option>
+                        <option value="ADJUST">Acerto de Inventário (Definir Qtd.)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="mov-qty">Quantidade</label>
+                    <input type="number" id="mov-qty" step="0.01" min="0" value="1" />
+                </div>
+                <div class="field">
+                    <label for="mov-work">Obra / Processo Interno (Opcional)</label>
+                    <input type="text" id="mov-work" placeholder="ex: 240/32" />
+                </div>
+                <div class="field">
+                    <label for="mov-note">Observações</label>
+                    <input type="text" id="mov-note" placeholder="ex: Quebra em obra, receção fornecedor..." />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-accent" onclick="saveMovement()">Confirmar Movimento</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const INITIAL_ITEMS = [
+            {
+                id: 1,
+                code: "ALU-PRF-101",
+                barcode: "ALU-101-ANT",
+                description: "Perfil Aro Janela Batente (Barra 6m)",
+                category: "Alumínio — Perfil",
+                color: "Antracite",
+                qtyAvailable: 18,
+                qtyMin: 12,
+                qtyOrdered: 0,
+                qtyReserved: 6,
+                unit: "barra",
+                priceBase: 28.50,
+                markupPct: 0,
+                lastCount: "2026-12-01"
+            },
+            {
+                id: 2,
+                code: "ALU-PRF-101",
+                barcode: "ALU-101-BRC",
+                description: "Perfil Aro Janela Batente (Barra 6m)",
+                category: "Alumínio — Perfil",
+                color: "Branco",
+                qtyAvailable: 5,
+                qtyMin: 15,
+                qtyOrdered: 0,
+                qtyReserved: 8,
+                unit: "barra",
+                priceBase: 24.00,
+                markupPct: 0,
+                lastCount: "2026-12-01"
+            },
+            {
+                id: 3,
+                code: "ALU-GRD-042",
+                barcode: "ALU-042-PRT",
+                description: "Tubo Gradeamento 40×20mm",
+                category: "Alumínio — Gradeamento",
+                color: "Preto Mate",
+                qtyAvailable: 10,
+                qtyMin: 12,
+                qtyOrdered: 20,
+                qtyReserved: 10,
+                unit: "un",
+                priceBase: 19.75,
+                markupPct: 0,
+                lastCount: "2026-11-28"
+            },
+            {
+                id: 4,
+                code: "PVC-GL-8001",
+                barcode: "PVC-8001-BRC",
+                description: "Perfil Gealan S8000 Aro 74mm",
+                category: "PVC — Perfil Gealan",
+                color: "Branco",
+                qtyAvailable: 42,
+                qtyMin: 30,
+                qtyOrdered: 0,
+                qtyReserved: 14,
+                unit: "barra",
+                priceBase: 31.20,
+                markupPct: 27.3,
+                lastCount: "2026-12-10"
+            },
+            {
+                id: 5,
+                code: "PVC-GL-8001",
+                barcode: "PVC-8001-ANT",
+                description: "Perfil Gealan S8000 Aro 74mm",
+                category: "PVC — Perfil Gealan",
+                color: "Antracite",
+                qtyAvailable: 8,
+                qtyMin: 20,
+                qtyOrdered: 0,
+                qtyReserved: 12,
+                unit: "barra",
+                priceBase: 38.90,
+                markupPct: 27.3,
+                lastCount: "2026-12-10"
+            },
+            {
+                id: 6,
+                code: "PVC-ACE-215",
+                barcode: "PVC-215-SM",
+                description: "Cremone Oscilo-Batente 1200mm",
+                category: "PVC — Acessórios",
+                color: "Inox / Sem cor",
+                qtyAvailable: 35,
+                qtyMin: 25,
+                qtyOrdered: 0,
+                qtyReserved: 10,
+                unit: "un",
+                priceBase: 11.40,
+                markupPct: 0,
+                lastCount: "2026-12-05"
+            },
+            {
+                id: 7,
+                code: "BIT-GL-904",
+                barcode: "BIT-904-BRC",
+                description: "Bite Vidro Duplo 24mm Gealan",
+                category: "Bites — Gealan",
+                color: "Branco",
+                qtyAvailable: 14,
+                qtyMin: 20,
+                qtyOrdered: 30,
+                qtyReserved: 14,
+                unit: "barra",
+                priceBase: 6.80,
+                markupPct: 0,
+                lastCount: "2026-12-12"
+            },
+            {
+                id: 8,
+                code: "FAB-GRD-019",
+                barcode: "FAB-019-INO",
+                description: "Suporte Fixação Guarda Vidro",
+                category: "Fábrica — Acess. Guardas",
+                color: "Inox",
+                qtyAvailable: 6,
+                qtyMin: 16,
+                qtyOrdered: 0,
+                qtyReserved: 4,
+                unit: "un",
+                priceBase: 14.20,
+                markupPct: 0,
+                lastCount: "2026-12-15"
+            }
+        ];
+
+        const INITIAL_MOVEMENTS = [
+            {
+                ts: "2026-12-17 09:15",
+                type: "OUT",
+                code: "PVC-GL-8001",
+                color: "Antracite",
+                qty: 4,
+                work: "240/32",
+                note: "Saída para produção",
+                user: "André"
+            },
+            {
+                ts: "2026-12-16 16:40",
+                type: "ORDER",
+                code: "BIT-GL-904",
+                color: "Branco",
+                qty: 30,
+                work: "-",
+                note: "Encomenda mensal Gealan",
+                user: "Maria João"
+            }
+        ];
+
+        let items = JSON.parse(localStorage.getItem("demo_stock_items")) || structuredClone(INITIAL_ITEMS);
+        let movements = JSON.parse(localStorage.getItem("demo_stock_movs")) || structuredClone(INITIAL_MOVEMENTS);
+        let activeItemId = null;
+        let highlightedId = null;
+
+        function persist() {
+            localStorage.setItem("demo_stock_items", JSON.stringify(items));
+            localStorage.setItem("demo_stock_movs", JSON.stringify(movements));
+        }
+
+        function resetDemo() {
+            items = structuredClone(INITIAL_ITEMS);
+            movements = structuredClone(INITIAL_MOVEMENTS);
+            highlightedId = null;
+            persist();
+            populateFilters();
+            renderStock();
+            renderMovements();
+        }
+
+        function getStatus(item) {
+            if (item.qtyOrdered > 0) return "Encomendado";
+            if (item.qtyAvailable < item.qtyMin) return "Encomendar";
+            return "OK";
+        }
+
+        function formatEUR(val) {
+            return val.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+        }
+
+        function populateFilters() {
+            const catSel = document.getElementById("filter-cat");
+            const colorSel = document.getElementById("filter-color");
+            const catList = document.getElementById("cat-suggestions");
+            const colorList = document.getElementById("color-suggestions");
+
+            const prevCat = catSel.value;
+            const prevColor = colorSel.value;
+
+            const cats = [...new Set(items.map(i => i.category))].sort();
+            const colors = [...new Set(items.map(i => i.color))].sort();
+
+            catSel.innerHTML = '<option value="">Todas</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join("");
+            colorSel.innerHTML = '<option value="">Todas</option>' + colors.map(c => `<option value="${c}">${c}</option>`).join("");
+
+            if (cats.includes(prevCat)) catSel.value = prevCat;
+            if (colors.includes(prevColor)) colorSel.value = prevColor;
+
+            if (catList) catList.innerHTML = cats.map(c => `<option value="${c}"></option>`).join("");
+            if (colorList) colorList.innerHTML = colors.map(c => `<option value="${c}"></option>`).join("");
+        }
+
+        function clearFilters() {
+            document.getElementById("search").value = "";
+            document.getElementById("filter-cat").value = "";
+            document.getElementById("filter-color").value = "";
+            document.getElementById("filter-status").value = "";
+            highlightedId = null;
+            renderStock();
+        }
+
+        function handleScanEnter(e) {
+            if (e.key !== "Enter") return;
+            const q = e.target.value.trim().toLowerCase();
+            if (!q) return;
+            const match = items.find(i => i.barcode.toLowerCase() === q || i.code.toLowerCase() === q);
+            if (match) {
+                highlightedId = match.id;
+                renderStock();
+                openModal(match.id, "OUT");
+            }
+        }
+
+        function renderStock() {
+            const q = document.getElementById("search").value.trim().toLowerCase();
+            const cat = document.getElementById("filter-cat").value;
+            const col = document.getElementById("filter-color").value;
+            const st = document.getElementById("filter-status").value;
+
+            let totalBase = 0, totalFinal = 0, orderNeeded = 0, ordered = 0;
+            items.forEach(item => {
+                const status = getStatus(item);
+                const base = item.qtyAvailable * item.priceBase;
+                const fin = base * (1 + item.markupPct / 100);
+                totalBase += base;
+                totalFinal += fin;
+                if (status === "Encomendar") orderNeeded++;
+                if (status === "Encomendado") ordered++;
+            });
+
+            document.getElementById("kpi-base").textContent = formatEUR(totalBase);
+            document.getElementById("kpi-final").textContent = formatEUR(totalFinal);
+            document.getElementById("kpi-order-needed").textContent = orderNeeded;
+            document.getElementById("kpi-ordered").textContent = ordered;
+            document.getElementById("kpi-count").textContent = items.length;
+
+            const filtered = items.filter(item => {
+                const status = getStatus(item);
+                if (cat && item.category !== cat) return false;
+                if (col && item.color !== col) return false;
+                if (st && status !== st) return false;
+                if (q) {
+                    const hay = `${item.code} ${item.barcode} ${item.description} ${item.color} ${item.category}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById("stock-tbody");
+            tbody.innerHTML = filtered.map(item => {
+                const status = getStatus(item);
+                const statusClass = status === "OK" ? "status-ok" : (status === "Encomendar" ? "status-encomendar" : "status-encomendado");
+                const totalLine = item.qtyAvailable * item.priceBase * (1 + item.markupPct / 100);
+                const hl = item.id === highlightedId ? "highlight" : "";
+                return `
+        <tr class="${hl}">
+          <td><span class="code-badge">${item.code}</span><div class="muted">${item.barcode}</div></td>
+          <td>${item.description}</td>
+          <td>${item.category}</td>
+          <td>${item.color}</td>
+          <td class="num"><strong>${item.qtyAvailable}</strong></td>
+          <td class="num">${item.qtyMin}</td>
+          <td class="num">${item.qtyOrdered}</td>
+          <td class="num">${item.qtyReserved}</td>
+          <td>${item.unit}</td>
+          <td class="num">${formatEUR(item.priceBase)}</td>
+          <td class="num">${item.markupPct > 0 ? "+" + item.markupPct.toFixed(1) + "%" : "—"}</td>
+          <td class="num"><strong>${formatEUR(totalLine)}</strong></td>
+          <td><span class="status ${statusClass}">${status}</span></td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-sm" onclick="openModal(${item.id}, 'IN')">+</button>
+              <button class="btn btn-secondary btn-sm" onclick="openModal(${item.id}, 'OUT')">−</button>
+              <button class="btn btn-secondary btn-sm" onclick="openModal(${item.id}, 'ADJUST')">Ajustar</button>
+            </div>
+          </td>
+        </tr>
+      `;
+            }).join("");
+        }
+
+        function renderMovements() {
+            const typeLabel = { IN: "Entrada", OUT: "Saída", ORDER: "Encomenda", ADJUST: "Acerto" };
+            const tbody = document.getElementById("mov-tbody");
+            tbody.innerHTML = movements.map(m => `
+      <tr>
+        <td style="white-space:nowrap;">${m.ts}</td>
+        <td><strong>${typeLabel[m.type] || m.type}</strong></td>
+        <td><span class="code-badge">${m.code}</span></td>
+        <td>${m.color}</td>
+        <td class="num">${m.qty}</td>
+        <td>${m.work || "—"}</td>
+        <td>${m.note || "—"}</td>
+        <td>${m.user}</td>
+      </tr>
+    `).join("");
+        }
+
+        function switchTab(name, btn) {
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+            btn.classList.add("active");
+            document.getElementById("tab-" + name).classList.add("active");
+        }
+
+        function openNewProductModal() {
+            populateFilters();
+            document.getElementById("np-code").value = "";
+            document.getElementById("np-barcode").value = "";
+            document.getElementById("np-desc").value = "";
+            document.getElementById("np-cat").value = "";
+            document.getElementById("np-color").value = "";
+            document.getElementById("np-qty").value = "0";
+            document.getElementById("np-min").value = "0";
+            document.getElementById("np-unit").value = "un";
+            document.getElementById("np-price").value = "0";
+            document.getElementById("np-markup").value = "0";
+            document.getElementById("np-work").value = "";
+            document.getElementById("new-product-backdrop").classList.add("open");
+            document.getElementById("np-code").focus();
+        }
+
+        function closeNewProductModal() {
+            document.getElementById("new-product-backdrop").classList.remove("open");
+        }
+
+        function saveNewProduct() {
+            const code = document.getElementById("np-code").value.trim().toUpperCase();
+            const barcode = document.getElementById("np-barcode").value.trim().toUpperCase() || code;
+            const description = document.getElementById("np-desc").value.trim();
+            const category = document.getElementById("np-cat").value.trim() || "Geral";
+            const color = document.getElementById("np-color").value.trim() || "Sem cor";
+            const qtyAvailable = Math.max(0, parseFloat(document.getElementById("np-qty").value) || 0);
+            const qtyMin = Math.max(0, parseFloat(document.getElementById("np-min").value) || 0);
+            const unit = document.getElementById("np-unit").value.trim() || "un";
+            const priceBase = Math.max(0, parseFloat(document.getElementById("np-price").value) || 0);
+            const markupPct = Math.max(0, parseFloat(document.getElementById("np-markup").value) || 0);
+            const work = document.getElementById("np-work").value.trim() || "—";
+
+            if (!code || !description) {
+                alert("Preenche pelo menos o Código Produto e a Descrição.");
+                return;
+            }
+
+            const nextId = items.reduce((max, i) => Math.max(max, i.id), 0) + 1;
+            const today = new Date().toISOString().slice(0, 10);
+            const newItem = {
+                id: nextId,
+                code,
+                barcode,
+                description,
+                category,
+                color,
+                qtyAvailable: +qtyAvailable.toFixed(3),
+                qtyMin: +qtyMin.toFixed(3),
+                qtyOrdered: 0,
+                qtyReserved: 0,
+                unit,
+                priceBase: +priceBase.toFixed(2),
+                markupPct: +markupPct.toFixed(2),
+                lastCount: today
+            };
+
+            items.unshift(newItem);
+            highlightedId = newItem.id;
+
+            if (qtyAvailable > 0) {
+                const ts = new Date().toISOString().slice(0, 16).replace("T", " ");
+                movements.unshift({
+                    ts,
+                    type: "IN",
+                    code: newItem.code,
+                    color: newItem.color,
+                    qty: newItem.qtyAvailable,
+                    work,
+                    note: "Entrada inicial de novo produto",
+                    user: "Admin (Demo)"
+                });
+            }
+
+            clearFilters();
+            persist();
+            closeNewProductModal();
+            populateFilters();
+            renderStock();
+            renderMovements();
+        }
+
+        function openModal(id, defaultType) {
+            activeItemId = id;
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById("modal-item-label").textContent = `${item.code} — ${item.description} (${item.color}) [Disp.: ${item.qtyAvailable} ${item.unit}]`;
+            document.getElementById("mov-type").value = defaultType || "IN";
+            document.getElementById("mov-qty").value = defaultType === "ADJUST" ? item.qtyAvailable : 1;
+            document.getElementById("mov-work").value = "";
+            document.getElementById("mov-note").value = "";
+            document.getElementById("modal-backdrop").classList.add("open");
+        }
+
+        function closeModal() {
+            document.getElementById("modal-backdrop").classList.remove("open");
+            activeItemId = null;
+        }
+
+        function saveMovement() {
+            const item = items.find(i => i.id === activeItemId);
+            if (!item) return;
+            const type = document.getElementById("mov-type").value;
+            const qty = parseFloat(document.getElementById("mov-qty").value);
+            const work = document.getElementById("mov-work").value.trim() || "—";
+            const note = document.getElementById("mov-note").value.trim() || "—";
+
+            if (isNaN(qty) || qty < 0) return;
+
+            if (type === "IN") item.qtyAvailable = +(item.qtyAvailable + qty).toFixed(3);
+            if (type === "OUT") item.qtyAvailable = Math.max(0, +(item.qtyAvailable - qty).toFixed(3));
+            if (type === "ORDER") item.qtyOrdered = +(item.qtyOrdered + qty).toFixed(3);
+            if (type === "ADJUST") item.qtyAvailable = +qty.toFixed(3);
+
+            const now = new Date();
+            const ts = now.toISOString().slice(0, 16).replace("T", " ");
+            movements.unshift({
+                ts,
+                type,
+                code: item.code,
+                color: item.color,
+                qty,
+                work,
+                note,
+                user: "Admin (Demo)"
+            });
+
+            persist();
+            closeModal();
+            renderStock();
+            renderMovements();
+        }
+
+        populateFilters();
+        renderStock();
+        renderMovements();
+    </script>
+
+</body>
+
+</html>
+"""
+
+with open("demo_stock.html", "w", encoding="utf-8") as f:
+f.write(html_content)
+
+print("demo_stock.html atualizado com + Novo Produto.")
